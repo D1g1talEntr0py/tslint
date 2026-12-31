@@ -103,6 +103,12 @@ if [[ "$1" == view ]]; then
   echo 'npm error code E404' >&2
   exit 1
 fi
+if [[ "$1" == publish ]]; then
+  if [[ -n "\${NODE_AUTH_TOKEN:-}" ]]; then exit 1; fi
+  printf 'publish\\n' >> "$RUNNER_TEMP/publications"
+  printf '%s\\n' "$@" > "$RUNNER_TEMP/publish-args"
+  exit 0
+fi
 node -e 'const fs = require("node:fs"); const pkg = JSON.parse(fs.readFileSync("package.json")); pkg.version = process.argv[1]; fs.writeFileSync("package.json", JSON.stringify(pkg) + "\\n")' "$2"
 `,
 		gh: `#!/bin/bash
@@ -203,8 +209,10 @@ describe('release workflow', () => {
 		const { repo, env } = fixture();
 		run(repo, { ...env, VERSION: '0.1.0', NPM_STATE: 'published' }, 'Publish package');
 		expect(() => readFileSync(join(env['RUNNER_TEMP']!, 'publications'), 'utf8')).toThrow();
-		run(repo, { ...env, VERSION: '0.1.0' }, 'Publish package');
+		expect(workflow).not.toContain('registry-url:');
+		run(repo, { ...env, VERSION: '0.1.0', NODE_AUTH_TOKEN: 'placeholder' }, 'Publish package');
 		expect(readFileSync(join(env['RUNNER_TEMP']!, 'publications'), 'utf8')).toBe('publish\n');
+		expect(readFileSync(join(env['RUNNER_TEMP']!, 'publish-args'), 'utf8')).toBe('publish\n--access\npublic\n--provenance\n--loglevel\nverbose\n');
 	});
 
 	it('does not push when there are no release-triggering commits', () => {

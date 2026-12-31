@@ -42,7 +42,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 'lts/*'
-          registry-url: 'https://registry.npmjs.org'
           cache: pnpm
       - uses: taiki-e/install-action@v2
         with:
@@ -181,7 +180,8 @@ jobs:
             fi
             echo "npm already contains $VERSION; skipping publication."
           elif grep -Eq 'E404|404 Not Found|404.*not found' "$RUNNER_TEMP/npm-state-error"; then
-            pnpm publish --no-git-checks --provenance
+            unset NODE_AUTH_TOKEN
+            npm publish --access public --provenance --loglevel verbose
           else
             cat "$RUNNER_TEMP/npm-state-error" >&2
             exit 1

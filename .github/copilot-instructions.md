@@ -9,7 +9,7 @@
 - `pnpm test:watch` starts Vitest in watch mode. `pnpm test:coverage` runs with V8 coverage, writing text and JSON reports to `tests/coverage`; it includes `src/**/*.ts` except `src/cli.ts`, and no coverage threshold is configured.
 - `pnpm build` deletes `dist` and runs `tsc`, generating ESM JavaScript and `.d.ts` declarations. The root TypeScript config includes only `src`.
 - `pnpm pack` creates the package tarball; use it to validate the consumer install surface and optional peers.
-- CI runs lint, type-check, coverage, and build on Node 24 and 26. The release workflow uses git-cliff and runs lint, type-check, coverage, build, and `pnpm pack` before publishing. There is no standalone format or lint-fix script; `pnpm lint` does not auto-fix.
+- CI runs lint, type-check, coverage, and build on Node 24 and 26. The release workflow uses git-cliff and runs lint, type-check, coverage, build, and `pnpm pack` before publishing. The GitHub repository uses SHA-256, so `scripts/release-context.ts` supplies native Git history to git-cliff's context replay; git-cliff's libgit2 cannot open SHA-256 repositories directly. There is no standalone format or lint-fix script; `pnpm lint` does not auto-fix.
 
 ## Architecture
 

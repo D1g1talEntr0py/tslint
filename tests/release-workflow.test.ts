@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const workflow = readFileSync(new URL('../.github/workflows/publish.yml', import.meta.url), 'utf8');
 const releaseVersion = new URL('../scripts/release-version.ts', import.meta.url);
+const releaseContext = new URL('../scripts/release-context.ts', import.meta.url);
 const realGit = execFileSync('which', [ 'git' ], { encoding: 'utf8' }).trim();
 const roots: string[] = [];
 
@@ -38,6 +39,7 @@ function fixture(feature = true): { root: string; repo: string; remote: string; 
 	writeFileSync(join(repo, '.gitignore'), 'release-notes.md\n');
 	mkdirSync(join(repo, 'scripts'));
 	symlinkSync(releaseVersion.pathname, join(repo, 'scripts', 'release-version.ts'));
+	symlinkSync(releaseContext.pathname, join(repo, 'scripts', 'release-context.ts'));
 	git(repo, 'add', '.');
 	git(repo, 'commit', '-m', 'chore: initialize');
 	if (feature) {
@@ -68,8 +70,13 @@ exec "$REAL_GIT" "$@"
 `,
 		'git-cliff': `#!/bin/bash
 set -eu
-for arg; do if [[ "$arg" == v* ]]; then version=\${arg#v}; fi; done
-if [[ "$*" == *--unreleased* ]]; then
+context_next=false
+for arg; do
+  if [[ "$context_next" == true ]]; then context=$arg; context_next=false; fi
+  if [[ "$arg" == --from-context ]]; then context_next=true; fi
+done
+version=$(node -p 'require(process.argv[1])[0].version.slice(1)' "$context")
+if [[ "$*" == *--strip* ]]; then
   printf '## [%s]\\n\\nRelease notes\\n' "$version" > "$RUNNER_TEMP/notes"
 else
   printf '# Changelog\\n\\n## [%s]\\n\\nRelease notes\\n' "$version" > CHANGELOG.md

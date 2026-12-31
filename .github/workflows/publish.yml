@@ -97,8 +97,11 @@ jobs:
               ' CHANGELOG.md > /tmp/release-notes.md
               test -s /tmp/release-notes.md
             elif [[ "$eligible" == true ]]; then
-              git cliff --github-repo "$GITHUB_REPOSITORY" --tag "v$version" --unreleased --strip header --output /tmp/release-notes.md
-              git cliff --github-repo "$GITHUB_REPOSITORY" --tag "v$version" --output CHANGELOG.md
+              # git-cliff's libgit2 cannot open SHA-256 repositories; replay native Git history instead.
+              node ./scripts/release-context.ts "v$version" > "$RUNNER_TEMP/release-context.json"
+              git cliff --from-context "$RUNNER_TEMP/release-context.json" --github-repo "$GITHUB_REPOSITORY" --strip header --output /tmp/release-notes.md
+              node ./scripts/release-context.ts "v$version" --all > "$RUNNER_TEMP/release-context.json"
+              git cliff --from-context "$RUNNER_TEMP/release-context.json" --github-repo "$GITHUB_REPOSITORY" --output CHANGELOG.md
               npm version "$version" --no-git-tag-version
             else
               printf 'eligible=false\nversion=%s\n' "$version" >> "$GITHUB_OUTPUT"

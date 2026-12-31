@@ -1,7 +1,7 @@
 {
   "name": "@d1g1tal/tslint",
   "author": "D1g1talEntr0py",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
   "description": "One dependency to lint TypeScript projects with ESLint. Bundles ESLint and common plugins with a shareable, type-aware flat config and a zero-setup CLI.",
   "homepage": "https://github.com/D1g1talEntr0py/tslint#readme",

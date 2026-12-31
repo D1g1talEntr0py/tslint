@@ -1,0 +1,10 @@
+{
+	"compilerOptions": {
+		"strict": true,
+		"noEmit": true,
+		"lib": [ "esnext" ],
+		"module": "preserve",
+		"types": []
+	},
+	"include": [ "./src", "./tests" ]
+}

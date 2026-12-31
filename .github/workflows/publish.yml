@@ -1,0 +1,191 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Rebase the CI commit onto latest main
+        env:
+          CI_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          git fetch origin '+refs/heads/main:refs/remotes/origin/main' --tags
+          if ! git merge-base --is-ancestor "$CI_SHA" origin/main; then
+            echo "::error::CI commit $CI_SHA is not on current main; refusing to release."
+            exit 1
+          fi
+          git rebase origin/main
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          registry-url: 'https://registry.npmjs.org'
+          cache: pnpm
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: git-cliff@2.14.2
+      - name: Prepare, validate and push the release
+        id: eligibility
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+
+          latest_tag=$(git tag --merged HEAD --list 'v[0-9]*' --sort=-version:refname |
+            sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p' | sed -n '1p')
+          resume=false
+          if [[ -n "$latest_tag" ]]; then
+            tag_version=${latest_tag#v}
+            if [[ "$(git show -s --format=%s "$latest_tag")" == "chore(release): $tag_version [skip ci]" ]]; then
+              if release_draft=$(gh release view "$latest_tag" --json isDraft --jq .isDraft 2> "$RUNNER_TEMP/release-state-error"); then
+                if [[ "$release_draft" == true ]]; then resume=true; fi
+              elif grep -Eq 'HTTP 404|release not found|Not Found' "$RUNNER_TEMP/release-state-error"; then
+                resume=true
+              else
+                cat "$RUNNER_TEMP/release-state-error" >&2
+                exit 1
+              fi
+            fi
+          fi
+
+          if [[ "$resume" == true ]]; then
+            git switch --detach "$latest_tag"
+          fi
+
+          plan="$RUNNER_TEMP/release-plan"
+          for attempt in 1 2 3; do
+            echo "Preparing release attempt $attempt"
+            base=$(git rev-parse HEAD)
+            pnpm install --frozen-lockfile
+            : > "$plan"
+            GITHUB_OUTPUT="$plan" node ./scripts/release-version.ts
+            eligible=$(sed -n 's/^eligible=//p' "$plan")
+            version=$(sed -n 's/^version=//p' "$plan")
+            if [[ "$resume" == true ]]; then
+              eligible=true
+              version=$tag_version
+              awk -v version="$version" '
+                index($0, "## [" version "]") == 1 { found=1 }
+                found && /^## / && index($0, "## [" version "]") != 1 { exit }
+                found { print }
+              ' CHANGELOG.md > /tmp/release-notes.md
+              test -s /tmp/release-notes.md
+            elif [[ "$eligible" == true ]]; then
+              git cliff --github-repo "$GITHUB_REPOSITORY" --tag "v$version" --unreleased --strip header --output /tmp/release-notes.md
+              git cliff --github-repo "$GITHUB_REPOSITORY" --tag "v$version" --output CHANGELOG.md
+              npm version "$version" --no-git-tag-version
+            else
+              printf 'eligible=false\nversion=%s\n' "$version" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            pnpm lint
+            pnpm type-check
+            pnpm test:coverage
+            pnpm build
+            pnpm pack
+
+            if [[ "$resume" == true ]]; then
+              printf 'eligible=true\nversion=%s\n' "$version" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            git fetch origin '+refs/heads/main:refs/remotes/origin/main' --tags
+            if [[ "$(git rev-parse origin/main)" != "$base" ]]; then
+              echo 'main moved during validation; discarding generated files and rebasing before retrying.'
+              git restore --worktree -- CHANGELOG.md package.json
+              git merge-base --is-ancestor "$base" origin/main
+              git rebase origin/main
+              continue
+            fi
+
+            git add CHANGELOG.md package.json
+            git commit -m "chore(release): $version [skip ci]"
+            git tag "v$version"
+            if git push --atomic --force-with-lease="refs/heads/main:$base" origin HEAD:refs/heads/main "refs/tags/v$version:refs/tags/v$version"; then
+              printf 'eligible=true\nversion=%s\n' "$version" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            git fetch origin '+refs/heads/main:refs/remotes/origin/main' --tags
+            if [[ "$(git rev-parse origin/main)" == "$(git rev-parse HEAD)" ]] &&
+              [[ "$(git ls-remote origin "refs/tags/v$version" | cut -f1)" == "$(git rev-parse HEAD)" ]]; then
+              echo 'Remote main and tag already contain this commit; continuing after an ambiguous push result.'
+              printf 'eligible=true\nversion=%s\n' "$version" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [[ "$(git rev-parse origin/main)" == "$base" ]]; then
+              echo '::error::Atomic release push failed without a main update; refusing to publish.'
+              exit 1
+            fi
+            echo 'main moved before the atomic push; rebasing and rerunning validation.'
+            git tag -d "v$version"
+            git switch --detach "$base"
+            git merge-base --is-ancestor "$base" origin/main
+            git rebase origin/main
+          done
+          echo '::error::main kept moving; refusing to publish without a successful atomic push.'
+          exit 1
+      - name: Create draft GitHub release
+        if: steps.eligibility.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.eligibility.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" --json isDraft > /dev/null 2> "$RUNNER_TEMP/release-state-error"; then
+            gh release upload "v$VERSION" "d1g1tal-tslint-$VERSION.tgz" --clobber
+          elif grep -Eq 'HTTP 404|release not found|Not Found' "$RUNNER_TEMP/release-state-error"; then
+            gh release create "v$VERSION" --verify-tag --draft --title "v$VERSION" --notes-file /tmp/release-notes.md "d1g1tal-tslint-$VERSION.tgz"
+          else
+            cat "$RUNNER_TEMP/release-state-error" >&2
+            exit 1
+          fi
+      - name: Publish package
+        if: steps.eligibility.outputs.eligible == 'true'
+        env:
+          VERSION: ${{ steps.eligibility.outputs.version }}
+        run: |
+          if published=$(npm view "@d1g1tal/tslint@$VERSION" version 2> "$RUNNER_TEMP/npm-state-error"); then
+            if [[ "$published" != "$VERSION" ]]; then
+              echo "::error::npm returned an unexpected version: $published"
+              exit 1
+            fi
+            echo "npm already contains $VERSION; skipping publication."
+          elif grep -Eq 'E404|404 Not Found|404.*not found' "$RUNNER_TEMP/npm-state-error"; then
+            pnpm publish --no-git-checks --provenance
+          else
+            cat "$RUNNER_TEMP/npm-state-error" >&2
+            exit 1
+          fi
+      - name: Publish GitHub release
+        if: steps.eligibility.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.eligibility.outputs.version }}
+        run: gh release edit "v$VERSION" --draft=false

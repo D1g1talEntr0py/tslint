@@ -1,0 +1,24 @@
+{
+	"compilerOptions": {
+		"declaration": true,
+		"isolatedDeclarations": true,
+		"verbatimModuleSyntax": true,
+		"allowImportingTsExtensions": true,
+		"rewriteRelativeImportExtensions": true,
+		"forceConsistentCasingInFileNames": true,
+		"noImplicitOverride": true,
+		"noImplicitReturns": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"allowUnusedLabels": false,
+		"noFallthroughCasesInSwitch": true,
+		"allowUnreachableCode": false,
+		"noPropertyAccessFromIndexSignature": true,
+		"rootDir": "./src",
+		"outDir": "./dist",
+		"lib": [ "esnext" ],
+		"types": [ "node" ],
+		"module": "preserve"
+	},
+	"include": [ "./src" ]
+}

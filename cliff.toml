@@ -1,0 +1,56 @@
+[changelog]
+header = """# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+"""
+body = """
+{% if version and previous.version %}
+## [{{ version | trim_start_matches(pat="v") }}]({{ self::remote_url() }}/compare/{{ previous.version }}...{{ version }}) - {{ timestamp | date(format="%Y-%m-%d") }}
+{% elif version %}
+## [{{ version | trim_start_matches(pat="v") }}]({{ self::remote_url() }}/releases/tag/{{ version }}) - {{ timestamp | date(format="%Y-%m-%d") }}
+{% else %}
+## [Unreleased]
+{% endif %}
+{% for group in ["Breaking Changes", "Features", "Bug Fixes", "Performance Improvements", "Reverts", "Documentation", "Styles", "Chores", "Code Refactoring", "Tests", "Build System", "Continuous Integration", "Other Changes"] %}
+{% set group_commits = commits | filter(attribute="group", value=group) %}
+{% if group_commits | length > 0 %}
+### {{ group }}
+{% for commit in group_commits %}
+* {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message }} ([{{ commit.id | truncate(length=7, end="") }}]({{ self::remote_url() }}/commit/{{ commit.id }}))
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% macro remote_url() -%}
+https://github.com/{{ remote.github.owner }}/{{ remote.github.repo }}
+{%- endmacro %}
+"""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = false
+split_commits = false
+commit_parsers = [
+  { message = "^[a-z][a-z0-9-]*(?:\\([^)]*\\))?!:", group = "Breaking Changes" },
+  { body = "BREAKING[- ]CHANGE:", group = "Breaking Changes" },
+  { message = "^feat", group = "Features" },
+  { message = "^fix", group = "Bug Fixes" },
+  { message = "^perf", group = "Performance Improvements" },
+  { message = "^revert", group = "Reverts" },
+  { message = "^docs", group = "Documentation" },
+  { message = "^style", group = "Styles" },
+  { message = "^chore", group = "Chores" },
+  { message = "^refactor", group = "Code Refactoring" },
+  { message = "^test", group = "Tests" },
+  { message = "^build", group = "Build System" },
+  { message = "^ci", group = "Continuous Integration" },
+  { message = ".*", group = "Other Changes" }
+]
+sort_commits = "oldest"
+
+[bump]
+features_always_bump_minor = true
+breaking_always_bump_major = true

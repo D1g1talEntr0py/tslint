@@ -120,19 +120,7 @@ const testRules: Rules = {
  * @returns The browser compatibility config.
  */
 function compatConfig(files: string[]): Config {
-	let compat: typeof CompatPlugin;
-
-	try {
-		compat = createRequire(import.meta.url)('eslint-plugin-compat') as typeof CompatPlugin;
-	} catch (error) {
-		if (error instanceof Error && 'code' in error && error.code === 'MODULE_NOT_FOUND' && error.message.includes('eslint-plugin-compat')) {
-			throw new Error('compat: true requires eslint-plugin-compat. Install it with `pnpm add -D eslint-plugin-compat`.', { cause: error });
-		}
-
-		throw error;
-	}
-
-	const { configs } = compat;
+	const { configs } = createRequire(import.meta.url)('eslint-plugin-compat') as typeof CompatPlugin;
 
 	return { ...configs['flat/recommended'], name: '@d1g1tal/tslint/compat', files };
 }
@@ -144,18 +132,7 @@ function compatConfig(files: string[]): Config {
  * @returns The selected restriction configs.
  */
 function esXConfigs(files: string[], options: NonNullable<TsLintOptions['esX']>): Config[] {
-	let plugin: typeof EsXPlugin;
-
-	try {
-		plugin = createRequire(import.meta.url)('eslint-plugin-es-x') as typeof EsXPlugin;
-	} catch (error) {
-		if (error instanceof Error && 'code' in error && error.code === 'MODULE_NOT_FOUND' && error.message.includes('eslint-plugin-es-x')) {
-			throw new Error('esX requires eslint-plugin-es-x. Install it with `pnpm add -D eslint-plugin-es-x`.', { cause: error });
-		}
-
-		throw error;
-	}
-
+	const plugin = createRequire(import.meta.url)('eslint-plugin-es-x') as typeof EsXPlugin;
 	const base = plugin.configs[`flat/restrict-to-${options.target}`];
 	const intl = options.intl ? plugin.configs[`flat/restrict-to-${options.target}-intl-api`] : undefined;
 
@@ -192,34 +169,31 @@ function tslint(options: TsLintOptions = {}, ...configs: Config[]): Config[] {
 	const { tsconfigRootDir = process.cwd(), files = [ ...defaultFiles ], ignores = [], stylistic: enableStylistic = true, jsdoc: enableJsdoc = true, compat = false, esX, typeChecked = true, tests = true, parserOptions = {}, rules = {} } = options;
 	const testFiles = tests === true ? [ ...defaultTestFiles ] : tests || [];
 
-	return defineConfig(
-		globalIgnores([ ...defaultIgnores, ...ignores ], '@d1g1tal/tslint/ignores'),
-		{
-			name: '@d1g1tal/tslint/typescript',
-			files,
-			extends: [
-				js.configs.recommended,
-				typeChecked ? tseslint.configs.recommendedTypeChecked : tseslint.configs.recommended,
-				...(enableJsdoc ? [ jsdoc.configs['flat/recommended-typescript'] ] : [])
-			],
-			plugins: { '@stylistic': stylistic },
-			languageOptions: {
-				globals: resolveGlobals(options.globals),
-				parserOptions: { ...(typeChecked ? { projectService: true } : {}), tsconfigRootDir, warnOnUnsupportedTypeScriptVersion: false, ...parserOptions }
-			},
-			...(enableJsdoc ? { settings: { jsdoc: { mode: 'typescript', structuredTags: { template: { name: 'namepath-defining', type: true } } } } } : {}),
-			rules: { ...(enableJsdoc ? jsdocRules : {}), ...moduleRules, ...(enableStylistic ? stylisticRules : {}), ...typeScriptRules }
+	return defineConfig(globalIgnores([ ...defaultIgnores, ...ignores ], '@d1g1tal/tslint/ignores'), {
+		name: '@d1g1tal/tslint/typescript',
+		files,
+		extends: [
+			js.configs.recommended,
+			typeChecked ? tseslint.configs.recommendedTypeChecked : tseslint.configs.recommended,
+			...(enableJsdoc ? [ jsdoc.configs['flat/recommended-typescript'] ] : [])
+		],
+		plugins: { '@stylistic': stylistic },
+		languageOptions: {
+			globals: resolveGlobals(options.globals),
+			parserOptions: { ...(typeChecked ? { projectService: true } : {}), tsconfigRootDir, warnOnUnsupportedTypeScriptVersion: false, ...parserOptions }
 		},
-		compat ? compatConfig(files) : [],
-		esX ? esXConfigs(files, esX) : [],
-		Object.keys(rules).length > 0 ? { name: '@d1g1tal/tslint/overrides', files, rules } : [],
-		testFiles.length > 0 ? {
-			name: '@d1g1tal/tslint/tests',
-			files: testFiles,
-			rules: { ...testRules, ...(enableJsdoc ? { 'jsdoc/require-jsdoc': 'off' } : {}) }
-		} : [],
-		configs
-	);
+		...(enableJsdoc ? { settings: { jsdoc: { mode: 'typescript', structuredTags: { template: { name: 'namepath-defining', type: true } } } } } : {}),
+		rules: { ...(enableJsdoc ? jsdocRules : {}), ...moduleRules, ...(enableStylistic ? stylisticRules : {}), ...typeScriptRules }
+	},
+	compat ? compatConfig(files) : [],
+	esX ? esXConfigs(files, esX) : [],
+	Object.keys(rules).length > 0 ? { name: '@d1g1tal/tslint/overrides', files, rules } : [],
+	testFiles.length > 0 ? {
+		name: '@d1g1tal/tslint/tests',
+		files: testFiles,
+		rules: { ...testRules, ...(enableJsdoc ? { 'jsdoc/require-jsdoc': 'off' } : {}) }
+	} : [],
+	configs);
 }
 
 export { tslint, defineConfig, globalIgnores, defaultIgnores, defaultFiles, defaultTestFiles, jsdocRules, moduleRules, typeScriptRules, stylisticRules, testRules };

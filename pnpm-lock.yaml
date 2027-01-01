@@ -194,6 +194,12 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0
+      eslint-plugin-compat:
+        specifier: ^7.0.2
+        version: 7.0.2(eslint@10.17.0)
+      eslint-plugin-es-x:
+        specifier: ^10.1.0
+        version: 10.1.0(eslint@10.17.0)
       eslint-plugin-jsdoc:
         specifier: ^65.11.0
         version: 65.11.0(eslint@10.17.0)(typescript@6.0.3)
@@ -213,12 +219,6 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
-      eslint-plugin-compat:
-        specifier: ^7.0.2
-        version: 7.0.2(eslint@10.17.0)
-      eslint-plugin-es-x:
-        specifier: ^10.1.0
-        version: 10.1.0(eslint@10.17.0)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@24.19.5))
@@ -682,8 +682,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  electron-to-chromium@1.5.516:
-    resolution: {integrity: sha512-qcVQGedSRCTGwKH73iaJeqt8zolKv69/exvw/V3bQrXvsMdlHtN39bQyXd9VbiqnItnpdrpB4Bod6+YSJHIRXg==}
+  electron-to-chromium@1.5.517:
+    resolution: {integrity: sha512-xLabu7/GolFWpERFLb/RNIVTAsOEmMfWHcCwFnv0I5yqs9O5FMpMxrmSiceqan+qmqLP9JxM9BLVB0TCzVGAqw==}
 
   es-module-lexer@2.3.2:
     resolution: {integrity: sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==}
@@ -1627,7 +1627,7 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001835
-      electron-to-chromium: 1.5.516
+      electron-to-chromium: 1.5.517
       node-releases: 2.0.71
       update-browserslist-db: 1.4.1(browserslist@4.30.0)
 
@@ -1659,7 +1659,7 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  electron-to-chromium@1.5.516: {}
+  electron-to-chromium@1.5.517: {}
 
   es-module-lexer@2.3.2: {}
 

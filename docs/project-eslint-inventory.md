@@ -43,18 +43,18 @@ These are manifest ranges, not necessarily installed versions. All standalone co
 | `subscribr` | `^10.17.0` | `^8.77.0` | `^65.9.2` | `@eslint/compat` `^2.1.1`, compat `^7.0.2` |
 | `transportr` | `^10.17.0` | `^8.77.0` | `^65.10.0` | compat `^7.0.2`, ES-X `^10.1.0`, globals `^17.15.1` |
 | `tsbuild` | `^10.17.0` | `^8.79.0` | `^65.11.0` | — |
-| `tslint` | `^10.17.0` | `^8.79.0` | `^65.11.0` | `@stylistic/eslint-plugin` `^6.1.2`, globals `^17.15.1`; optional peers compat `^7.0.2`, ES-X `^10.1.0` |
+| `tslint` | `^10.17.0` | `^8.79.0` | `^65.11.0` | `@stylistic/eslint-plugin` `^6.1.2`, globals `^17.15.1`; compat `^7.0.2`, ES-X `^10.1.0` (loaded on demand) |
 | `tsnode` | `^10.17.0` | `^8.76.0` | `^65.9.0` | — |
 | `type-guardian` | bundled | bundled | bundled | `@d1g1tal/tslint` `../tslint` |
 | `watchr` | `^10.17.0` | `^8.77.0` | `^65.9.3` | — |
 
-`compat` means `eslint-plugin-compat`, JSDoc means `eslint-plugin-jsdoc`, and ES-X means `eslint-plugin-es-x`. The shared package declares its optional peers separately; the two local consumers do not declare compat directly.
+`compat` means `eslint-plugin-compat`, JSDoc means `eslint-plugin-jsdoc`, and ES-X means `eslint-plugin-es-x`. The shared package bundles compat and ES-X, so consumers do not declare them.
 
 ## Mapping differences
 
 Use `typeChecked: false`, `jsdoc: false`, `stylistic: false`, `tests: false`, custom `ignores` and `rules` for `date-time-js`-style syntax-only linting. Disable `no-restricted-exports` as well if default exports must remain permitted. Other defaults such as underscore-aware unused-variable handling are still opinionated and can be overridden. For exact parity, scope `files` to the original source globs.
 
-For `transportr`, install both optional plugins and set `compat: true` and `esX: { target: 'es2024', intl: true }`. Add `{ files: [ 'src/**/*.ts' ], settings: { lintAllEsApis: true } }` as an extra config for projects that use that setting. Extra flat configs can also express per-file import restrictions, JSDoc differences, test exclusions or the existing scripts override:
+For `transportr`, set `compat: true` and `esX: { target: 'es2024', intl: true }`. Add `{ files: [ 'src/**/*.ts' ], settings: { lintAllEsApis: true } }` as an extra config for projects that use that setting. Extra flat configs can also express per-file import restrictions, JSDoc differences, test exclusions or the existing scripts override:
 
 ```ts
 import { tslint, tseslint } from '@d1g1tal/tslint';

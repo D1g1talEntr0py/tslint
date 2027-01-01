@@ -47,8 +47,8 @@ The package only uses named exports. `eslint.config.ts` itself must `export defa
 | Type-aware TypeScript rules | `typescript-eslint` `recommendedTypeChecked` using the project service |
 | JSDoc rules | `eslint-plugin-jsdoc` `flat/recommended-typescript` (reported as warnings) |
 | House rules | `jsdocRules` (JSDoc required as an error on classes, methods, functions and named arrow functions; inline callbacks, interfaces and type aliases are exempt), `moduleRules` (no default exports), `typeScriptRules`, `stylisticRules` (tabs, single quotes, semicolons, LF, no trailing commas) |
-| Browser API support (opt-in) | Optional peer `eslint-plugin-compat` `flat/recommended` via `compat: true` |
-| ECMAScript/Intl support (opt-in) | Optional peer `eslint-plugin-es-x` restriction presets via `esX` |
+| Browser API support (opt-in) | `eslint-plugin-compat` `flat/recommended` via `compat: true` |
+| ECMAScript/Intl support (opt-in) | `eslint-plugin-es-x` restriction presets via `esX` |
 | Test relaxations | `testRules` applied to `tests/**`, `test/**`, `*.test.ts`, `*.spec.ts` |
 
 Ignored by default: `node_modules`, `dist`, `coverage` and `*.config.*` files (config files are exempt because their tools require a default export).
@@ -85,23 +85,13 @@ tslint({
 | `stylistic` | `true` | Formatting rules (tabs, single quotes, semicolons, LF line endings, no trailing commas). |
 | `jsdoc` | `true` | JSDoc rules. |
 | `compat` | `false` | Browser API support checks against your browserslist. Requires `eslint-plugin-compat`. |
-| `esX` | omitted | Restrict ECMAScript features to `target` (`es2015` through `es2025`); set `intl: true` to also restrict Intl APIs. Requires `eslint-plugin-es-x`. |
+| `esX` | omitted | Restrict ECMAScript features to `target` (`es2015` through `es2025`); set `intl: true` to also restrict Intl APIs. |
 | `typeChecked` | `true` | Set to `false` to use `typescript-eslint`'s untyped recommended rules without the project service. |
 | `tests` | `true` (`defaultTestFiles`: `tests/**/*.ts`, `test/**/*.ts`, `**/*.{test,spec}.{ts,tsx,mts,cts}`) | Relaxed rules for test files. `false` disables them; a list of globs replaces the defaults. |
-| `parserOptions` | `{}` | Merged over `{ projectService: true, tsconfigRootDir, warnOnUnsupportedTypeScriptVersion: false }`; the project service is omitted when `typeChecked` is `false`. |
+| `parserOptions` | `{}` | Merged over `{ projectService: { allowDefaultProject: ['*.ts'] }, tsconfigRootDir, warnOnUnsupportedTypeScriptVersion: false }`; the project service is omitted when `typeChecked` is `false`. |
 | `rules` | `{}` | Rule overrides for `files`, applied after optional plugin presets but before test relaxations and extra configs. |
 
-The compat plugin is not installed unless requested. To enable it, install the optional peer and set `compat: true`:
-
-```sh
-pnpm add -D eslint-plugin-compat
-```
-
-For ES-X restrictions, install `eslint-plugin-es-x` separately. Version 10.1 requires Node.js `^22.23.0`, `^24.18.0`, or `>=26.4.0`, which is stricter than this package's base requirement. The restrictions apply to `files`; use an extra config to exempt tests or scripts.
-
-```sh
-pnpm add -D eslint-plugin-es-x
-```
+`eslint-plugin-compat` and `eslint-plugin-es-x` are bundled dependencies but are only loaded when `compat: true` or `esX` is set, so they add no startup cost otherwise. `eslint-plugin-es-x` 10.1 requires Node.js `^22.23.0`, `^24.18.0`, or `>=26.4.0`, which is stricter than this package's base requirement. ES-X restrictions apply to `files`; use an extra config to exempt tests or scripts.
 
 Stylistic rules use `@stylistic/eslint-plugin`; set `stylistic: false` to omit them. JSDoc rules can be omitted with `jsdoc: false`.
 
